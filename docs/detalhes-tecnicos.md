@@ -138,6 +138,7 @@ Cada seleção contém: Logo FOIL (brilhante), 11 jogadores, Foto do Time, 7 jog
 
 ## Segurança
 
+- Senhas guardadas com bcrypt. O login e o cadastro passam pelas funções `entrar` e `criar_conta` do banco, e o navegador não lê a coluna `senha_hash` (`banco/001-senhas-seguras.sql`)
 - Row Level Security (RLS) desabilitada na tabela `confirmacoes` (dados públicos por natureza)
 - Nenhum dado sensível (email, telefone, localização) é coletado
 - Comunicação entre usuários é feita exclusivamente via encontros presenciais em locais públicos

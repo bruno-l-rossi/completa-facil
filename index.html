@@ -993,10 +993,10 @@ async function doLogin(){
   const btn=document.querySelector('#form-login .btn-primary');
   showLoading(btn,'Entrando…');
   try{
-    const rows=await sbFetch(`/rest/v1/usuarios?username=eq.${encodeURIComponent(user)}&select=id,username,senha_hash`);
-    if(!rows||!rows.length){showError('Usuário não encontrado.');return;}
+    // A senha é conferida no banco (função entrar) e nunca volta pro navegador
+    const rows=await sbFetch('/rest/v1/rpc/entrar',{method:'POST',body:JSON.stringify({p_usuario:user,p_senha:pass})});
+    if(!rows||!rows.length){showError('Usuário ou senha incorretos.');return;}
     const u=rows[0];
-    if(u.senha_hash!==btoa(pass)){showError('Senha incorreta.');return;}
     saveSession({username:u.username,id:u.id});
     await enterApp(u.username,u.id);
   }catch(e){showError('Erro ao conectar: '+e.message);}
@@ -1012,6 +1012,7 @@ async function doCadastro(){
   if(user.length<3)return showError('Usuário deve ter ao menos 3 caracteres.');
   if(user.length>20)return showError('Usuário deve ter no máximo 20 caracteres.');
   if(pass.length<6)return showError('Senha deve ter ao menos 6 caracteres.');
+  if(new TextEncoder().encode(pass).length>72)return showError('Senha deve ter no máximo 72 caracteres.');
   if(pass!==pass2)return showError('As senhas não coincidem.');
   const btn=document.querySelector('#form-cadastro .btn-primary');
   showLoading(btn,'Criando conta…');
@@ -1019,11 +1020,11 @@ async function doCadastro(){
     // Checar se username já existe
     const existe=await sbFetch(`/rest/v1/usuarios?username=eq.${encodeURIComponent(user)}&select=id`);
     if(existe&&existe.length)return showError('Esse nome de usuário já está em uso.');
-    const novo=await sbFetch('/rest/v1/usuarios',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({username:user,senha_hash:btoa(pass)})});
+    const novo=await sbFetch('/rest/v1/rpc/criar_conta',{method:'POST',body:JSON.stringify({p_usuario:user,p_senha:pass})});
     if(!novo||!novo.length)throw new Error('Falha ao criar usuário — verifique o banco');
     saveSession({username:novo[0].username,id:novo[0].id,firstLogin:true});
     await enterApp(novo[0].username,novo[0].id);
-  }catch(e){showError('Erro ao criar conta: '+e.message);}
+  }catch(e){showError(/usuario_em_uso/.test(e.message)?'Esse nome de usuário já está em uso.':'Erro ao criar conta: '+e.message);}
   finally{hideLoading(btn,'🎉 Criar conta');}
 }
 
